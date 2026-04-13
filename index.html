@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zara — Mission Control</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #21262d;
+    }
+
+    .header-left h1 {
+      font-size: 22px;
+      font-weight: 600;
+      color: #e6edf3;
+      letter-spacing: -0.3px;
+    }
+    .header-left span {
+      font-size: 13px;
+      color: #8b949e;
+      margin-top: 3px;
+      display: block;
+    }
+
+    .stats-bar {
+      display: flex;
+      gap: 24px;
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 22px;
+      font-weight: 600;
+      display: block;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stat-value.green { color: #3fb950; }
+    .stat-value.yellow { color: #d29922; }
+    .stat-value.red { color: #f85149; }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: #161b22;
+      color: #8b949e;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+    .filter-btn.active { background: #1f6feb; border-color: #1f6feb; color: #fff; }
+
+    .cleanup-bar {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: #8b949e;
+    }
+    #cleanup-count { color: #f85149; font-weight: 600; }
+    #clear-btn {
+      padding: 5px 12px;
+      border-radius: 6px;
+      border: 1px solid #f85149;
+      background: transparent;
+      color: #f85149;
+      font-size: 12px;
+      cursor: pointer;
+      display: none;
+    }
+    #clear-btn:hover { background: rgba(248,81,73,0.1); }
+
+    .section-label {
+      font-size: 11px;
+      color: #8b949e;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      margin-top: 28px;
+      padding-left: 2px;
+    }
+    .section-label:first-of-type { margin-top: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 10px;
+      padding: 16px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card:hover { border-color: #30363d; background: #1c2128; }
+    .card.flagged {
+      border-color: #f85149;
+      background: rgba(248,81,73,0.05);
+    }
+    .card.hidden { display: none; }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e6edf3;
+      line-height: 1.3;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      margin-top: 4px;
+    }
+    .dot-green { background: #3fb950; box-shadow: 0 0 6px #3fb950; }
+    .dot-yellow { background: #d29922; }
+    .dot-red { background: #f85149; }
+
+    .card-desc {
+      font-size: 12px;
+      color: #8b949e;
+      line-height: 1.5;
+    }
+
+    .card-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: #6e7681;
+      margin-top: auto;
+      padding-top: 4px;
+      border-top: 1px solid #21262d;
+    }
+    .card-meta span { display: flex; align-items: center; gap: 4px; }
+
+    .flag-indicator {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      font-size: 14px;
+      display: none;
+    }
+    .card.flagged .flag-indicator { display: block; }
+
+    .cleanup-list {
+      background: #161b22;
+      border: 1px solid #f85149;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-top: 24px;
+      display: none;
+    }
+    .cleanup-list h3 { font-size: 14px; color: #f85149; margin-bottom: 12px; }
+    .cleanup-list ul { list-style: none; }
+    .cleanup-list li {
+      font-size: 13px;
+      color: #e6edf3;
+      padding: 6px 0;
+      border-bottom: 1px solid #21262d;
+      font-family: monospace;
+    }
+    .cleanup-list li:last-child { border-bottom: none; }
+    .cleanup-list p { font-size: 12px; color: #8b949e; margin-top: 12px; }
+
+    .root-files {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .root-files h3 { font-size: 13px; color: #8b949e; margin-bottom: 12px; font-weight: 500; }
+    .file-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .file-chip {
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 4px;
+      padding: 3px 8px;
+      font-size: 11px;
+      color: #8b949e;
+      font-family: monospace;
+    }
+    .file-chip.recent { border-color: #1f6feb; color: #58a6ff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>⚡ Zara — Mission Control</h1>
+    <span id="updated-label">Last updated: April 13, 2026</span>
+  </div>
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-value green" id="count-active">—</span><span class="stat-label">Active</span></div>
+    <div class="stat"><span class="stat-value yellow" id="count-warn">—</span><span class="stat-label">Slowing</span></div>
+    <div class="stat"><span class="stat-value red" id="count-stale">—</span><span class="stat-label">Stale</span></div>
+  </div>
+</header>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="filter('all', this)">All</button>
+  <button class="filter-btn" onclick="filter('active', this)">Active</button>
+  <button class="filter-btn" onclick="filter('stale', this)">Stale only</button>
+  <button class="filter-btn" onclick="filter('flagged', this)">Flagged for removal</button>
+  <div class="cleanup-bar">
+    <span id="cleanup-count"></span>
+    <button id="clear-btn" onclick="clearAll()">Clear all flags</button>
+  </div>
+</div>
+
+<div class="section-label">Projects</div>
+<div class="grid" id="project-grid"></div>
+
+<div class="section-label">Cache / Data Folders</div>
+<div class="grid" id="cache-grid"></div>
+
+<div class="section-label">Root-Level Files</div>
+<div class="root-files">
+  <div class="file-list" id="root-files"></div>
+</div>
+
+<div class="cleanup-list" id="cleanup-list">
+  <h3>🗑 Flagged for Removal</h3>
+  <ul id="cleanup-ul"></ul>
+  <p>Delete these folders manually from <code>C:\Users\Owner\Desktop\Zara\</code></p>
+</div>
+
+<script>
+const TODAY = new Date('2026-04-13');
+
+function daysSince(dateStr) {
+  const d = new Date(dateStr);
+  return Math.floor((TODAY - d) / 86400000);
+}
+
+function statusClass(dateStr) {
+  const d = daysSince(dateStr);
+  if (d <= 7) return 'green';
+  if (d <= 21) return 'yellow';
+  return 'red';
+}
+
+function dotClass(dateStr) {
+  return 'dot-' + statusClass(dateStr);
+}
+
+function formatDate(dateStr) {
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+const projects = [
+  {
+    name: 'Gapper Tracker',
+    date: '2026-04-13',
+    files: 32,
+    desc: 'Tracks daily gapping stocks with premarket & RTH metrics, CLV scoring, regime flags (STRONG/NEUTRAL/WEAK). Has a live HTML dashboard.',
+    path: 'Gapper Tracker'
+  },
+  {
+    name: 'Obsidian',
+    date: '2026-04-13',
+    files: 1287,
+    desc: 'Trading journal and notes vault. DRCs, playbooks, research notes.',
+    path: 'Obsidian'
+  },
+  {
+    name: 'CRL & Sell The News Scanner',
+    date: '2026-04-13',
+    files: 4,
+    desc: 'Watches for FDA Complete Response Letters and sell-the-news setups. Posts alerts to Discord via webhook.',
+    path: 'CRL and Sell The News Scanner'
+  },
+  {
+    name: 'SEC Scraper',
+    date: '2026-04-13',
+    files: 26,
+    desc: 'Analyzes SEC filings (S-1, 10-K, 10-Q, 8-K) and posts formatted summaries to Discord. Paste filing text → get structured breakdown.',
+    path: 'SEC scraper'
+  },
+  {
+    name: 'Convertible Note Offering',
+    date: '2026-04-13',
+    files: 24,
+    desc: 'Tracks and analyzes convertible note offerings — dilution risk, terms, timing.',
+    path: 'Convertible Note Offering'
+  },
+  {
+    name: 'Dilution Tracker Extractor',
+    date: '2026-04-13',
+    files: 9,
+    desc: 'Extracts and tracks dilution data from SEC filings. Modified version with custom logic.',
+    path: 'Dilution Tracker Extractor - MOD'
+  },
+  {
+    name: 'TOS Scripts',
+    date: '2026-04-12',
+    files: 25,
+    desc: 'ThinkOrSwim indicators: DS LVP, Dollar Volume VWAP, Starter Signal, 2R Signal, Congested Daily/Shadow Bar.',
+    path: 'TOS Scripts'
+  },
+  {
+    name: 'MikeeeyyyStats',
+    date: '2026-04-12',
+    files: 4995,
+    desc: 'Large stats archive (4,995 files). Performance data and historical records.',
+    path: 'MikeeeyyyStats'
+  },
+  {
+    name: 'Polygon Scanner',
+    date: '2026-04-10',
+    files: 13,
+    desc: 'Backtesting scanner using Polygon.io API. Includes scanner.py, backtest.py, and chart.py for intraday candlestick charts.',
+    path: 'polygon-scanner'
+  },
+  {
+    name: 'DAS Scripts',
+    date: '2026-04-11',
+    files: 1,
+    desc: 'Custom scripts for DAS Trader Pro.',
+    path: 'DAS Scripts'
+  },
+  {
+    name: 'Trading Resources',
+    date: '2026-04-07',
+    files: 4,
+    desc: 'Reference materials, research, and trading resources.',
+    path: 'Trading Resources'
+  },
+  {
+    name: 'Tamper Monkey',
+    date: '2026-04-06',
+    files: 1,
+    desc: 'Tampermonkey userscripts. Locate Calculator: calculates shares to locate based on daily R, HOD, and stop type.',
+    path: 'Tamper Monkey'
+  },
+  {
+    name: 'PR Summary',
+    date: '2026-04-13',
+    files: 1,
+    desc: 'Skill for summarizing press releases.',
+    path: 'pr-summary'
+  },
+  {
+    name: 'Sub Dollar Analysis',
+    date: '2026-03-31',
+    files: 11,
+    desc: 'Analysis tools for sub-$1 stocks. Last touched March 31.',
+    path: 'Sub Dollar Analysis'
+  },
+  {
+    name: 'DAS TOS Sync',
+    date: '2026-03-13',
+    files: 4,
+    desc: 'Syncs ticker watchlists between DAS Trader Pro and ThinkOrSwim. Last touched March 13.',
+    path: 'DAS TOS Sync'
+  },
+];
+
+const caches = [
+  { name: 'bb_bar_cache', date: '2026-04-10', files: 321, desc: 'Bar data cache for BB short backtest.' },
+  { name: 'backtest_bar_cache', date: '2026-04-10', files: 378, desc: 'Bar data cache for backtest scripts.' },
+];
+
+const rootFiles = [
+  { name: 'Zara Text.txt', date: '2026-04-13', recent: true },
+  { name: 'context.md', date: '2026-04-12', recent: true },
+  { name: 'CLAUDE.md', date: '2026-04-06', recent: true },
+  { name: 'bb_short_backtest.py', date: '2026-04-10', recent: true },
+  { name: 'macd_cross_short_backtest.py', date: '2026-04-10', recent: true },
+  { name: 'macd_histogram_backtest.py', date: '2026-04-08', recent: true },
+  { name: 'macd_optimize.py', date: '2026-04-08', recent: true },
+  { name: 'macd_named_backtest.py', date: '2026-04-08', recent: true },
+  { name: 'macd_segment_analysis.py', date: '2026-04-09', recent: true },
+  { name: 'ADF Scoring.txt', date: '2026-04-11', recent: true },
+  { name: 'mcap_cache.json', date: '2026-04-10', recent: false },
+];
+
+let flagged = new Set();
+let currentFilter = 'all';
+
+function buildCard(p, isCache = false) {
+  const sc = statusClass(p.date);
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.dataset.status = sc;
+  card.dataset.path = p.path || p.name;
+  card.onclick = () => toggleFlag(card);
+
+  card.innerHTML = `
+    <span class="flag-indicator">🚩</span>
+    <div class="card-header">
+      <div class="card-title">${p.name}</div>
+      <div class="status-dot ${dotClass(p.date)}"></div>
+    </div>
+    <div class="card-desc">${p.desc}</div>
+    <div class="card-meta">
+      <span>📅 ${formatDate(p.date)}</span>
+      <span>📁 ${p.files.toLocaleString()} files</span>
+    </div>
+  `;
+  return card;
+}
+
+function toggleFlag(card) {
+  const path = card.dataset.path;
+  if (flagged.has(path)) {
+    flagged.delete(path);
+    card.classList.remove('flagged');
+  } else {
+    flagged.add(path);
+    card.classList.add('flagged');
+  }
+  updateCleanupList();
+  if (currentFilter === 'flagged') applyFilter('flagged');
+}
+
+function updateCleanupList() {
+  const countEl = document.getElementById('cleanup-count');
+  const clearBtn = document.getElementById('clear-btn');
+  const listEl = document.getElementById('cleanup-list');
+  const ul = document.getElementById('cleanup-ul');
+
+  if (flagged.size === 0) {
+    countEl.textContent = '';
+    clearBtn.style.display = 'none';
+    listEl.style.display = 'none';
+    return;
+  }
+
+  countEl.textContent = `${flagged.size} flagged`;
+  clearBtn.style.display = 'inline-block';
+  listEl.style.display = 'block';
+  ul.innerHTML = '';
+  flagged.forEach(p => {
+    const li = document.createElement('li');
+    li.textContent = `C:\\Users\\Owner\\Desktop\\Zara\\${p}`;
+    ul.appendChild(li);
+  });
+}
+
+function clearAll() {
+  flagged.clear();
+  document.querySelectorAll('.card.flagged').forEach(c => c.classList.remove('flagged'));
+  updateCleanupList();
+  if (currentFilter === 'flagged') applyFilter('flagged');
+}
+
+function filter(type, btn) {
+  currentFilter = type;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  applyFilter(type);
+}
+
+function applyFilter(type) {
+  document.querySelectorAll('.card').forEach(card => {
+    const st = card.dataset.status;
+    const isFlagged = card.classList.contains('flagged');
+    let show = false;
+    if (type === 'all') show = true;
+    else if (type === 'active') show = (st === 'green');
+    else if (type === 'stale') show = (st === 'red' || st === 'yellow');
+    else if (type === 'flagged') show = isFlagged;
+    card.classList.toggle('hidden', !show);
+  });
+}
+
+function init() {
+  const pgrid = document.getElementById('project-grid');
+  const cgrid = document.getElementById('cache-grid');
+  const rfiles = document.getElementById('root-files');
+
+  let active = 0, warn = 0, stale = 0;
+
+  projects.forEach(p => {
+    const card = buildCard(p);
+    pgrid.appendChild(card);
+    const sc = statusClass(p.date);
+    if (sc === 'green') active++;
+    else if (sc === 'yellow') warn++;
+    else stale++;
+  });
+
+  caches.forEach(p => cgrid.appendChild(buildCard(p, true)));
+
+  rootFiles.forEach(f => {
+    const chip = document.createElement('span');
+    chip.className = 'file-chip' + (f.recent ? ' recent' : '');
+    chip.textContent = f.name;
+    rfiles.appendChild(chip);
+  });
+
+  document.getElementById('count-active').textContent = active;
+  document.getElementById('count-warn').textContent = warn;
+  document.getElementById('count-stale').textContent = stale;
+}
+
+init();
+</script>
+</body>
+</html>

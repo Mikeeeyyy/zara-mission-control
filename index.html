@@ -230,6 +230,75 @@
       font-family: monospace;
     }
     .file-chip.recent { border-color: #1f6feb; color: #58a6ff; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      display: none;
+      align-items: center; justify-content: center;
+      z-index: 100;
+      padding: 24px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #21262d;
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px;
+    }
+    .modal-header h2 { font-size: 15px; font-weight: 600; }
+    .modal-header .path { font-size: 11px; color: #6e7681; font-family: monospace; margin-top: 4px; }
+    .modal-close {
+      background: transparent; border: none; color: #8b949e;
+      font-size: 20px; cursor: pointer; line-height: 1;
+    }
+    .modal-close:hover { color: #e6edf3; }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-file {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 8px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 12px;
+      color: #e6edf3;
+    }
+    .modal-file:hover { background: #1c2128; }
+    .modal-file .icon { color: #8b949e; width: 14px; }
+    .modal-file.dir .icon { color: #58a6ff; }
+    .modal-note { font-size: 11px; color: #6e7681; margin-top: 12px; font-style: italic; }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid #21262d;
+      display: flex; gap: 8px; justify-content: flex-end;
+    }
+    .modal-btn {
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid #30363d;
+      background: transparent;
+      color: #8b949e;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .modal-btn:hover { border-color: #58a6ff; color: #58a6ff; }
+    .modal-btn.flag-btn { border-color: #f85149; color: #f85149; }
+    .modal-btn.flag-btn:hover { background: rgba(248,81,73,0.1); }
+    .modal-btn.flag-btn.active { background: #f85149; color: #fff; }
   </style>
 </head>
 <body>
@@ -268,6 +337,23 @@
   <div class="file-list" id="root-files"></div>
 </div>
 
+<div class="modal-backdrop" id="modal-backdrop" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <h2 id="modal-title"></h2>
+        <div class="path" id="modal-path"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer">
+      <button class="modal-btn flag-btn" id="modal-flag-btn" onclick="toggleFlagFromModal()">🚩 Flag for removal</button>
+      <button class="modal-btn" onclick="closeModal()">Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="cleanup-list" id="cleanup-list">
   <h3>🗑 Flagged for Removal</h3>
   <ul id="cleanup-ul"></ul>
@@ -300,115 +386,161 @@ function formatDate(dateStr) {
 
 const projects = [
   {
-    name: 'Gapper Tracker',
-    date: '2026-04-13',
-    files: 32,
+    name: 'Gapper Tracker', date: '2026-04-13', files: 32, path: 'Gapper Tracker',
     desc: 'Tracks daily gapping stocks with premarket & RTH metrics, CLV scoring, regime flags (STRONG/NEUTRAL/WEAK). Has a live HTML dashboard.',
-    path: 'Gapper Tracker'
+    contents: [
+      {n:'day1_gapper_tracker.py',d:false},{n:'run_daily_update.py',d:false},{n:'build_dashboard.py',d:false},
+      {n:'build_calendar.py',d:false},{n:'build_image_index.py',d:false},{n:'congested_daily.py',d:false},
+      {n:'fill_locates.py',d:false},{n:'fill_market_cap.py',d:false},{n:'fill_pmh.py',d:false},
+      {n:'fill_sleep.py',d:false},{n:'fix_chart_colors.py',d:false},{n:'backfill.py',d:false},
+      {n:'backtest_200ema.py',d:false},{n:'backtest_200ema_results.csv',d:false},{n:'obsidian_chart_sync.py',d:false},
+      {n:'simulate_signals.py',d:false},{n:'test_congested_daily.py',d:false},{n:'run_ytd.py',d:false},
+      {n:'watch_prop_report.py',d:false},{n:'index.html',d:false},{n:'Template.xlsx',d:false},
+      {n:'Trade Tracking Data.xlsx',d:false},{n:'StatsPanel.gs',d:false},{n:'SETUP_GUIDE.md',d:false},
+      {n:'congested_cache.json',d:false},{n:'google_credentials.json',d:false},
+      {n:'obsidian_chart_sync_config.json',d:false},{n:'register_watcher_task.bat',d:false},
+      {n:'tracker.log',d:false},{n:'update.log',d:false},{n:'backfill.log',d:false},
+      {n:'__pycache__',d:true}
+    ]
   },
   {
-    name: 'Obsidian',
-    date: '2026-04-13',
-    files: 1287,
+    name: 'Obsidian', date: '2026-04-13', files: 1287, path: 'Obsidian',
     desc: 'Trading journal and notes vault. DRCs, playbooks, research notes.',
-    path: 'Obsidian'
+    contents: [
+      {n:'Claude',d:true},{n:'create_daily_drc.py',d:false},{n:'sync_focus_skill.py',d:false},
+      {n:'__pycache__',d:true}
+    ],
+    note: '1,287 files total — top-level only shown (vault folders nested inside Claude/).'
   },
   {
-    name: 'CRL & Sell The News Scanner',
-    date: '2026-04-13',
-    files: 4,
+    name: 'CRL & Sell The News Scanner', date: '2026-04-13', files: 4, path: 'CRL and Sell The News Scanner',
     desc: 'Watches for FDA Complete Response Letters and sell-the-news setups. Posts alerts to Discord via webhook.',
-    path: 'CRL and Sell The News Scanner'
+    contents: [
+      {n:'crl_discord_watcher.py',d:false},{n:'crl_report.txt',d:false},
+      {n:'setup_autostart.bat',d:false},{n:'setup_autostart.ps1',d:false}
+    ]
   },
   {
-    name: 'SEC Scraper',
-    date: '2026-04-13',
-    files: 26,
+    name: 'SEC Scraper', date: '2026-04-13', files: 26, path: 'SEC scraper',
     desc: 'Analyzes SEC filings (S-1, 10-K, 10-Q, 8-K) and posts formatted summaries to Discord. Paste filing text → get structured breakdown.',
-    path: 'SEC scraper'
+    contents: [
+      {n:'sec_watcher_claude.py',d:false},{n:'sec_watcher.py',d:false},{n:'sec_filing_input.txt',d:false},
+      {n:'sec_filing_summary.txt',d:false},{n:'sec_inbox.txt',d:false},{n:'sec_summarize_prompt.md',d:false},
+      {n:'config.json',d:false},{n:'test_discord.py',d:false},{n:'install_autostart.py',d:false},
+      {n:'Copy and paste text.ahk',d:false},{n:'setup_autostart.bat',d:false},
+      {n:'setup_autostart_claude.bat',d:false},{n:'setup_tasks.ps1',d:false},{n:'verify_tasks.ps1',d:false},
+      {n:'check_config.ps1',d:false},{n:'check_input.ps1',d:false},{n:'check_tasks.ps1',d:false},
+      {n:'check_tasks2.ps1',d:false},{n:'fix_tasks_RUN_AS_ADMIN.bat',d:false},
+      {n:'sec_watcher.log',d:false},{n:'sec_watcher_claude.log',d:false},
+      {n:'Zara Old SEC Scraper',d:true},{n:'__pycache__',d:true}
+    ]
   },
   {
-    name: 'Convertible Note Offering',
-    date: '2026-04-13',
-    files: 24,
+    name: 'Convertible Note Offering', date: '2026-04-13', files: 24, path: 'Convertible Note Offering',
     desc: 'Tracks and analyzes convertible note offerings — dilution risk, terms, timing.',
-    path: 'Convertible Note Offering'
+    contents: [
+      {n:'convertible_scanner/',d:true},
+      {n:'  main.py',d:false},{n:'  scanner.py',d:false},{n:'  filters.py',d:false},
+      {n:'  discord_alert.py',d:false},{n:'  convertible_log.json',d:false},
+      {n:'  requirements.txt',d:false},{n:'  install_task_scheduler.ps1',d:false},
+      {n:'  run_scanner.vbs',d:false},{n:'  scanner.log',d:false},{n:'  backtest_wulf.log',d:false},
+      {n:'  sources/',d:true},{n:'  __pycache__/',d:true}
+    ]
   },
   {
-    name: 'Dilution Tracker Extractor',
-    date: '2026-04-13',
-    files: 9,
+    name: 'Dilution Tracker Extractor', date: '2026-04-13', files: 9, path: 'Dilution Tracker Extractor - MOD',
     desc: 'Extracts and tracks dilution data from SEC filings. Modified version with custom logic.',
-    path: 'Dilution Tracker Extractor - MOD'
+    contents: [
+      {n:'manifest.json',d:false},{n:'background.js',d:false},{n:'content.js',d:false},
+      {n:'popup.html',d:false},{n:'popup.js',d:false},{n:'images',d:true}
+    ]
   },
   {
-    name: 'TOS Scripts',
-    date: '2026-04-12',
-    files: 25,
+    name: 'TOS Scripts', date: '2026-04-12', files: 25, path: 'TOS Scripts',
     desc: 'ThinkOrSwim indicators: DS LVP, Dollar Volume VWAP, Starter Signal, 2R Signal, Congested Daily/Shadow Bar.',
-    path: 'TOS Scripts'
+    contents: [
+      {n:'DS LVP - Dem Style Low Vol Pivot',d:true},{n:'Dollar Volume VWAP',d:true},
+      {n:'Congested Daily Shadow Bar',d:true},{n:'Large Cap',d:true},
+      {n:'MACD Divergence HOD',d:true},{n:'Parabolic Label',d:true},{n:'Pump Daily',d:true},
+      {n:'Signals',d:true},{n:'scoring_sheet_header.png',d:false}
+    ]
   },
   {
-    name: 'MikeeeyyyStats',
-    date: '2026-04-12',
-    files: 4995,
+    name: 'MikeeeyyyStats', date: '2026-04-12', files: 4995, path: 'MikeeeyyyStats',
     desc: 'Large stats archive (4,995 files). Performance data and historical records.',
-    path: 'MikeeeyyyStats'
+    contents: [
+      {n:'src',d:true},{n:'dist',d:true},{n:'node_modules',d:true},
+      {n:'package.json',d:false},{n:'package-lock.json',d:false},
+      {n:'vite.config.js',d:false},{n:'index.html',d:false}
+    ],
+    note: '4,995 files — most are inside node_modules/.'
   },
   {
-    name: 'Polygon Scanner',
-    date: '2026-04-10',
-    files: 13,
+    name: 'Polygon Scanner', date: '2026-04-10', files: 13, path: 'polygon-scanner',
     desc: 'Backtesting scanner using Polygon.io API. Includes scanner.py, backtest.py, and chart.py for intraday candlestick charts.',
-    path: 'polygon-scanner'
+    contents: [
+      {n:'scanner.py',d:false},{n:'backtest.py',d:false},{n:'chart.py',d:false},
+      {n:'macd_divergence_backtest.py',d:false},{n:'macd_divergence_subbies.py',d:false},
+      {n:'macd_divergence_results.csv',d:false},{n:'macd_divergence_subbies_results.csv',d:false},
+      {n:'LC Short Results.csv',d:false},{n:'tickers.csv',d:false},{n:'mc_cache.json',d:false},
+      {n:'backtest_log.txt',d:false},{n:'backtest_run.log',d:false},{n:'__pycache__',d:true}
+    ]
   },
   {
-    name: 'DAS Scripts',
-    date: '2026-04-11',
-    files: 1,
+    name: 'DAS Scripts', date: '2026-04-11', files: 1, path: 'DAS Scripts',
     desc: 'Custom scripts for DAS Trader Pro.',
-    path: 'DAS Scripts'
+    contents: [{n:'Midpoint Stop.txt',d:false}]
   },
   {
-    name: 'Trading Resources',
-    date: '2026-04-07',
-    files: 4,
+    name: 'Trading Resources', date: '2026-04-07', files: 4, path: 'Trading Resources',
     desc: 'Reference materials, research, and trading resources.',
-    path: 'Trading Resources'
+    contents: [
+      {n:'INDEX.md',d:false},{n:'Nikkorico_Blog_2014-2015.md',d:false},
+      {n:'Nikkos 2015.png',d:false},{n:'Nikkos 2016.png',d:false}
+    ]
   },
   {
-    name: 'Tamper Monkey',
-    date: '2026-04-06',
-    files: 1,
+    name: 'Tamper Monkey', date: '2026-04-06', files: 1, path: 'Tamper Monkey',
     desc: 'Tampermonkey userscripts. Locate Calculator: calculates shares to locate based on daily R, HOD, and stop type.',
-    path: 'Tamper Monkey'
+    contents: [{n:'Locate_Calculator.user.js',d:false}]
   },
   {
-    name: 'PR Summary',
-    date: '2026-04-13',
-    files: 1,
+    name: 'PR Summary', date: '2026-04-13', files: 1, path: 'pr-summary',
     desc: 'Skill for summarizing press releases.',
-    path: 'pr-summary'
+    contents: [{n:'SKILL.md',d:false}]
   },
   {
-    name: 'Sub Dollar Analysis',
-    date: '2026-03-31',
-    files: 11,
+    name: 'Sub Dollar Analysis', date: '2026-03-31', files: 11, path: 'Sub Dollar Analysis',
     desc: 'Analysis tools for sub-$1 stocks. Last touched March 31.',
-    path: 'Sub Dollar Analysis'
+    contents: [
+      {n:'analyze_sub1.py',d:false},{n:'analyze_buckets.py',d:false},{n:'sub1_stats_chart.py',d:false},
+      {n:'sub1_trades.json',d:false},{n:'trades_raw.json',d:false},
+      {n:'polygon_close_cache.json',d:false},{n:'Trade Tracking Data.xlsx',d:false},
+      {n:'spnt361-le-2025-01-01-to-2025-12-31-totals-by-date.xls',d:false},
+      {n:'sub1_equity_curve.png',d:false},{n:'bucket_a_equity.png',d:false},{n:'bucket_b_equity.png',d:false}
+    ]
   },
   {
-    name: 'DAS TOS Sync',
-    date: '2026-03-13',
-    files: 4,
+    name: 'DAS TOS Sync', date: '2026-03-13', files: 4, path: 'DAS TOS Sync',
     desc: 'Syncs ticker watchlists between DAS Trader Pro and ThinkOrSwim. Last touched March 13.',
-    path: 'DAS TOS Sync'
+    contents: [
+      {n:'ticker_sync.py',d:false},{n:'ticker_sync_config.json',d:false},
+      {n:'requirements.txt',d:false},{n:'README.txt',d:false}
+    ]
   },
 ];
 
 const caches = [
-  { name: 'bb_bar_cache', date: '2026-04-10', files: 321, desc: 'Bar data cache for BB short backtest.' },
-  { name: 'backtest_bar_cache', date: '2026-04-10', files: 378, desc: 'Bar data cache for backtest scripts.' },
+  { name: 'bb_bar_cache', date: '2026-04-10', files: 321, path: 'bb_bar_cache',
+    desc: 'Bar data cache for BB short backtest.',
+    contents: [{n:'*.json (per-ticker bar data)',d:false}],
+    note: '321 JSON files — one per ticker/date combo.'
+  },
+  { name: 'backtest_bar_cache', date: '2026-04-10', files: 378, path: 'backtest_bar_cache',
+    desc: 'Bar data cache for backtest scripts.',
+    contents: [{n:'*.json (per-ticker bar data)',d:false}],
+    note: '378 JSON files — one per ticker/date combo.'
+  },
 ];
 
 const rootFiles = [
@@ -427,6 +559,8 @@ const rootFiles = [
 
 let flagged = new Set();
 let currentFilter = 'all';
+let projectByPath = {};
+let currentModalPath = null;
 
 function buildCard(p, isCache = false) {
   const sc = statusClass(p.date);
@@ -434,7 +568,8 @@ function buildCard(p, isCache = false) {
   card.className = 'card';
   card.dataset.status = sc;
   card.dataset.path = p.path || p.name;
-  card.onclick = () => toggleFlag(card);
+  projectByPath[card.dataset.path] = p;
+  card.onclick = () => openModal(card.dataset.path);
 
   card.innerHTML = `
     <span class="flag-indicator">🚩</span>
@@ -463,6 +598,59 @@ function toggleFlag(card) {
   updateCleanupList();
   if (currentFilter === 'flagged') applyFilter('flagged');
 }
+
+function openModal(path) {
+  const p = projectByPath[path];
+  if (!p) return;
+  currentModalPath = path;
+  document.getElementById('modal-title').textContent = p.name;
+  document.getElementById('modal-path').textContent = 'C:\\Users\\Owner\\Desktop\\Zara\\' + path;
+
+  const body = document.getElementById('modal-body');
+  body.textContent = '';
+  (p.contents || []).forEach(f => {
+    const row = document.createElement('div');
+    row.className = 'modal-file' + (f.d ? ' dir' : '');
+    const icon = document.createElement('span');
+    icon.className = 'icon';
+    icon.textContent = f.d ? '📁' : '📄';
+    const name = document.createElement('span');
+    name.textContent = f.n;
+    row.appendChild(icon);
+    row.appendChild(name);
+    body.appendChild(row);
+  });
+  if (p.note) {
+    const note = document.createElement('div');
+    note.className = 'modal-note';
+    note.textContent = p.note;
+    body.appendChild(note);
+  }
+
+  const flagBtn = document.getElementById('modal-flag-btn');
+  flagBtn.classList.toggle('active', flagged.has(path));
+  flagBtn.textContent = flagged.has(path) ? '🚩 Unflag' : '🚩 Flag for removal';
+
+  document.getElementById('modal-backdrop').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-backdrop').classList.remove('open');
+  currentModalPath = null;
+}
+
+function toggleFlagFromModal() {
+  if (!currentModalPath) return;
+  const card = document.querySelector('.card[data-path="' + CSS.escape(currentModalPath) + '"]');
+  if (card) toggleFlag(card);
+  const flagBtn = document.getElementById('modal-flag-btn');
+  flagBtn.classList.toggle('active', flagged.has(currentModalPath));
+  flagBtn.textContent = flagged.has(currentModalPath) ? '🚩 Unflag' : '🚩 Flag for removal';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+});
 
 function updateCleanupList() {
   const countEl = document.getElementById('cleanup-count');
